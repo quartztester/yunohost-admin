@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 
 import api from '@/api'
 import { APIBadRequestError, type APIError } from '@/api/errors'
+import { useAutoToast } from '@/composables/useAutoToast'
 import { DomainForm } from '@/views/_partials'
 
 const router = useRouter()
@@ -25,6 +26,24 @@ function onSubmit(data: {
       serverError.value = err.message
     })
 }
+
+function onAddOnion() {
+  api
+    .post<{ domain: string; warnings?: string[] }>({
+      uri: 'domains/onion',
+      cachePath: 'domains',
+    })
+    .then(({ domain, warnings }) => {
+      warnings?.forEach((warning) => {
+        useAutoToast().show({ body: warning, variant: 'warning' })
+      })
+      router.push({ name: 'domain-info', params: { name: domain } })
+    })
+    .catch((err: APIError) => {
+      if (!(err instanceof APIBadRequestError)) throw err
+      serverError.value = err.message
+    })
+}
 </script>
 
 <template>
@@ -33,5 +52,6 @@ function onSubmit(data: {
     :server-error="serverError"
     :submit-text="$t('add')"
     @submit="onSubmit"
+    @add-onion="onAddOnion"
   />
 </template>
