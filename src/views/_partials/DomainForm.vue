@@ -46,6 +46,7 @@ const emit = defineEmits<{
       install_letsencrypt_cert?: boolean
     },
   ]
+  addOnion: []
 }>()
 
 const slots = defineSlots<{
@@ -79,7 +80,8 @@ const dynDnsForbiden = computed(() => {
   })
 })
 
-type Selected = 'domain' | 'subDomain' | 'dynDomain' | 'localDomain'
+type Selected =
+  'domain' | 'subDomain' | 'dynDomain' | 'localDomain' | 'onionDomain'
 const selected = ref<'' | Selected>(dynDnsForbiden.value ? 'domain' : '')
 
 type Form = {
@@ -253,9 +255,17 @@ const localDomainIsVisible = computed(() => {
   return selected.value === 'localDomain'
 })
 
+const onionDomainIsVisible = computed(() => {
+  return selected.value === 'onionDomain'
+})
+
 const onDomainAdd = onSubmit(async () => {
   const domainType = selected.value
   if (!domainType) return
+  if (domainType === 'onionDomain') {
+    emit('addOnion')
+    return
+  }
   const domain = await formatFormValue(form.value[domainType])
 
   emit('submit', {
@@ -403,6 +413,24 @@ const onDomainAdd = onSubmit(async () => {
         v-model="form.localDomain"
         :validation="v.form.localDomain"
       />
+    </BCollapse>
+
+    <BFormRadio
+      v-model="selected"
+      name="domain-type"
+      value="onionDomain"
+      :class="onionDomainIsVisible ? null : 'collapsed'"
+      :aria-expanded="onionDomainIsVisible ? 'true' : 'false'"
+      aria-controls="collapse-onionDomain"
+    >
+      {{ $t('domain.add.from_onion') }}
+    </BFormRadio>
+
+    <BCollapse id="collapse-onionDomain" v-model="onionDomainIsVisible">
+      <p class="mt-2 mb-3 alert alert-info">
+        <YIcon iname="info-circle" />
+        <span class="ps-1" v-html="$t('domain.add.from_onion_desc')" />
+      </p>
     </BCollapse>
   </Component>
 </template>
